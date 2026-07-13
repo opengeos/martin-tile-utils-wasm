@@ -1,0 +1,39 @@
+[package]
+name = "martin-tile-utils-wasm"
+version = "0.1.0"
+authors = ["Qiusheng Wu <giswqs@gmail.com>", "MapLibre contributors"]
+description = "WebAssembly bindings for martin-tile-utils: tile format/compression detection and web-mercator tile math in the browser."
+keywords = ["maps", "tiles", "mvt", "wasm", "webassembly"]
+categories = ["science::geo", "wasm"]
+edition = "2021"
+license = "MIT"
+repository = "https://github.com/opengeos/martin-tile-utils-wasm"
+homepage = "https://github.com/opengeos/martin-tile-utils-wasm"
+rust-version = "1.82"
+
+[lib]
+# cdylib is required by wasm-pack; rlib keeps the crate usable as a normal
+# dependency and lets `cargo test` link the native unit tests.
+crate-type = ["cdylib", "rlib"]
+
+[dependencies]
+# The portable tile-format + coordinate layer, straight from crates.io.
+martin-tile-utils = "0.7"
+
+# The JS glue is only pulled in when targeting wasm. On every other target this
+# crate is plain Rust, so `cargo clippy`/`cargo test`/`cargo publish` on the host
+# are unaffected by the wasm toolchain.
+[target.'cfg(target_arch = "wasm32")'.dependencies]
+wasm-bindgen = "0.2"
+
+[dev-dependencies]
+approx = "0.5"
+flate2 = "1"
+rstest = "0.26"
+
+[lints.clippy]
+pedantic = { level = "warn", priority = -1 }
+
+[profile.release]
+opt-level = "z"
+lto = true

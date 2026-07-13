@@ -1,0 +1,44 @@
+name: npm publish
+
+# Publishes @opengeos/martin-tile-utils-wasm to npm when a GitHub Release is
+# published. Bump `version` in Cargo.toml first, then cut the release.
+#
+# One-time setup: add an npm automation token as the repo secret NPM_TOKEN
+#   (npmjs.com -> Access Tokens -> Generate -> Automation).
+
+on:
+  release:
+    types: [ published ]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  publish:
+    name: Build and publish to npm
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+      - name: Install Rust
+        uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: wasm32-unknown-unknown
+      - uses: taiki-e/install-action@v2
+        with:
+          tool: wasm-pack
+      - uses: actions/setup-node@v6
+        with:
+          node-version: 20
+          registry-url: "https://registry.npmjs.org"
+      - name: Build scoped wasm package
+        run: wasm-pack build --target web --scope opengeos
+      - name: Show generated package.json
+        run: cat pkg/package.json
+      - name: Publish to npm
+        # To enable npm provenance later: add `id-token: write` to permissions
+        # above and append `--provenance` here (needs repository.url in git+ form).
+        run: npm publish --access public
+        working-directory: pkg
+        env:
+          NODE_AUTH_TOKEN: ${{ secrets.NPM_TOKEN }}

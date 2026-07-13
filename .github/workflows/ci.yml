@@ -1,0 +1,46 @@
+name: CI
+
+on:
+  push:
+    branches: [ main ]
+  pull_request:
+    branches: [ main ]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+env:
+  # Warnings are errors, matching the upstream martin project. Registry
+  # dependencies are cap-linted by cargo, so this only gates this crate.
+  RUSTFLAGS: "-D warnings"
+
+jobs:
+  build-test:
+    name: Build and test WebAssembly bindings
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+      - name: Install Rust
+        uses: dtolnay/rust-toolchain@stable
+        with:
+          components: clippy, rustfmt
+          targets: wasm32-unknown-unknown
+      - uses: taiki-e/install-action@v2
+        with:
+          tool: wasm-pack
+      - uses: actions/setup-node@v6
+        with:
+          node-version: 20
+      - name: Format
+        run: cargo fmt --check
+      - name: Clippy (native + wasm targets)
+        run: |
+          cargo clippy --all-targets
+          cargo clippy --target wasm32-unknown-unknown
+      - name: Native unit tests
+        run: cargo test
+      - name: Build wasm bundle
+        run: wasm-pack build --target web
+      - name: Node integration test
+        run: node tests/node-test.mjs
